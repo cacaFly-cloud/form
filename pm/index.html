@@ -1,0 +1,433 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>今天換你當遊戲 PM！｜cacaFly</title><style>
+/* VOICE: 電玩展攤位的街機挑戰，快、吵、好懂
+   IDEA: PM 的手機工作台，任務卡像通知一張張跳出來
+   PICTURE: 計時器與資源條就是畫面主角，卡片堆疊成壓力
+   COLOUR and TYPE: 深炭底、品牌橘、琥珀與珊瑚紅當狀態色；Noto Sans TC + Chakra Petch 數字
+   LAYOUT: 單欄手機直式，頂部 HUD、中間卡片、底部行動按鈕 */
+:root{color-scheme:light;--bg:#FFFFFF;--panel:#FFF4EB;--line:#FFD8BE;--ink:#2B1B12;--mute:#7A6558;--or:#F0600F;--am:#B35C00;--co:#E5483B;--ok:#1F9D6B;--soft:#FFE9DA}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Noto Sans TC',system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.n{font-family:'Chakra Petch','Noto Sans TC',sans-serif}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:46px;padding:10px 14px;color:inherit}
+button:focus-visible,a:focus-visible{outline:3px solid var(--am);outline-offset:2px}
+button:disabled{opacity:.4;cursor:not-allowed}
+.wrap{max-width:480px;margin:0 auto;padding:16px 16px 28px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+
+.start{display:flex;flex-direction:column;gap:18px;padding-top:12px}
+.tag{display:inline-flex;gap:8px;align-items:center;font-size:13px;color:var(--mute)}
+.tag b{background:var(--or);color:#FFFFFF;border-radius:6px;padding:2px 8px;font-size:13px}
+.start h1{margin:0;font-size:40px;line-height:1.08;font-weight:900;text-wrap:balance}
+.start h1 span{color:var(--or)}
+.hero{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;display:flex;gap:14px;align-items:center}
+.rules{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.rules li{display:flex;gap:10px;align-items:flex-start;color:var(--ink)}
+.rules i{flex:none;width:26px;height:26px;border-radius:8px;background:#FFE9DA;color:var(--am);font-style:normal;display:grid;place-items:center;font-size:14px;font-weight:700}
+.big{background:var(--or);color:#FFFFFF;font-weight:900;font-size:20px;min-height:58px;width:100%}
+.small{font-size:13px;color:var(--mute)}
+
+
+.role{display:grid;gap:14px;padding-top:12px}
+.role h2{margin:0;font-size:28px;line-height:1.2;font-weight:900}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:10px}
+.box h3{margin:0;font-size:16px;color:var(--am)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;font-size:15px}
+.kv b{white-space:nowrap}
+.note{background:#FFE3DC;border:1px solid var(--co);border-radius:14px;padding:12px 14px;font-size:15px}
+
+
+.hud{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 16px 10px;border-bottom:1px solid var(--line)}
+.hud .in{max-width:480px;margin:0 auto;display:grid;gap:8px}
+.row1{display:flex;align-items:center;gap:12px}
+.clock{font-size:40px;font-weight:700;line-height:1;width:84px;color:var(--am)}
+.clock.low{color:var(--co)}
+.res{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}
+.meter{display:grid;gap:3px;font-size:12px;color:var(--mute)}
+.meter .t{display:flex;justify-content:space-between}
+.meter .t b{color:var(--ink)}
+.bar{height:8px;border-radius:8px;background:#FFE9DA;overflow:hidden}
+.bar>div{height:100%;border-radius:8px;transition:width .3s}
+.goals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.goals .bar{height:12px}
+
+
+.play{display:grid;gap:12px}
+.qh{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;color:var(--mute)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;display:grid;gap:10px}
+.card.urg{border-color:var(--co)}
+#cards{position:relative;display:grid}
+.card{grid-area:1/1;animation:cin .28s ease-out}
+.card.out{animation:cout .26s ease-in forwards;pointer-events:none}
+@keyframes cin{from{transform:translateX(40px);opacity:0}}
+@keyframes cout{to{transform:translateX(-40px);opacity:0}}
+.queue{display:flex;flex-wrap:wrap;gap:6px;min-height:30px}
+.pill{font-size:13px;background:#FFE9DA;color:var(--mute);border-radius:999px;padding:4px 10px}
+.pill.u{color:#FFFFFF;background:var(--co)}
+@keyframes pop{from{transform:translateY(-8px);opacity:0}}
+.scene{height:110px;border-radius:12px;background:#FFE4CF;overflow:hidden}
+.scene svg{display:block;width:100%;height:100%}
+.px .f1{animation:fa .7s steps(1) infinite}.px .f2{animation:fb .7s steps(1) infinite}
+@keyframes fa{0%{opacity:1}50%{opacity:0}}@keyframes fb{0%{opacity:0}50%{opacity:1}}
+.px .blink{animation:fa .6s steps(1) infinite}
+.px .crawl{animation:crawl 3.2s linear infinite}@keyframes crawl{from{transform:translateX(0)}to{transform:translateX(64px)}}
+.px .shake{animation:shake .35s steps(1) infinite}@keyframes shake{50%{transform:translateX(4px)}}
+.px .slam{animation:slam 1.6s ease-in infinite}@keyframes slam{0%,50%{transform:translateY(-30px);opacity:0}55%{opacity:1}65%,100%{transform:translateY(0);opacity:1}}
+.px .bob{animation:bob .7s steps(1) infinite}@keyframes bob{50%{transform:translateY(-6px)}}
+.px .drop{animation:drop 1.1s ease-in infinite}@keyframes drop{from{transform:translateY(0);opacity:1}to{transform:translateY(20px);opacity:0}}
+.px .up{animation:up 2.4s ease-out infinite}@keyframes up{from{transform:translateY(14px);opacity:0}35%{opacity:1}to{transform:translateY(-24px);opacity:0}}
+.px .d2{animation-delay:-.35s}.px .d3{animation-delay:-.8s}.px .d4{animation-delay:-1.4s}
+@media (prefers-reduced-motion:reduce){.px .f2{display:none}}
+.ch{display:flex;gap:10px;align-items:center}
+.ic{flex:none;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:#FFE9DA}
+.ch b{font-size:17px}.ch small{display:block;color:var(--mute);font-size:13px}
+.opts{display:grid;gap:8px}
+.opt{background:#FFE9DA;text-align:left;display:grid;gap:3px;font-size:15px;padding:12px 14px}
+.opt b{font-size:16px}
+.opt span{font-size:13.5px;color:var(--mute);line-height:1.5}
+.opt:hover:not(:disabled){background:#FFDCC4}
+.opt em{font-style:normal;font-size:13px;color:var(--am)}
+.ch small{line-height:1.55;font-size:14.5px!important;color:#4A3A30!important;margin-top:4px}
+.empty{border:1px dashed var(--line);border-radius:18px;padding:22px;text-align:center;color:var(--mute)}
+.acts{position:sticky;bottom:0;background:var(--bg);padding:10px 0 4px;display:grid;gap:8px}
+.ar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#promoBtn:disabled{opacity:1;cursor:default}
+.promo{background:var(--or);color:#FFFFFF;font-weight:900}
+.ship{background:var(--panel);border:1px solid var(--or);color:var(--or);font-weight:700}
+.team{background:var(--or);color:#FFFFFF;font-weight:900;animation:glow 1s ease-in-out 4 alternate}
+@keyframes glow{to{box-shadow:0 0 0 6px rgba(255,107,26,.25)}}
+.toast{position:fixed;left:50%;bottom:140px;transform:translate(-50%,8px);background:#2B1B12;color:#FFFFFF;border-radius:12px;padding:10px 16px;font-weight:700;font-size:15px;z-index:20;max-width:90vw;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s,transform .2s}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.flash{position:fixed;inset:0;z-index:30;background:rgba(255,255,255,.95);display:grid;place-items:center;text-align:center;padding:24px}
+.flash b{font-size:44px;font-weight:900;color:var(--or);animation:pop .3s ease-out}
+.flash span{display:block;color:var(--mute);margin-top:8px;font-size:16px}
+
+
+.modal{position:fixed;inset:0;z-index:25;background:rgba(255,244,235,.96);display:grid;place-items:center;padding:16px;overflow:auto}
+.mbox{max-width:440px;width:100%;background:var(--panel);border:2px solid var(--co);border-radius:22px;padding:20px;display:grid;gap:12px;animation:pop .3s ease-out}
+.mbox h2{margin:0;font-size:26px;font-weight:900;line-height:1.2}
+.choice{text-align:left;display:grid;gap:4px;padding:14px 16px;border-radius:16px}
+.choice b{font-size:17px}.choice span{font-size:14px;line-height:1.5}
+.c1{background:#FFE9DA;border:1px solid var(--line)}
+.c2{background:var(--or);color:#FFFFFF}
+
+
+.sheet{position:fixed;inset:auto 0 0 0;top:150px;z-index:10;background:var(--bg);border-top:2px solid var(--co);border-radius:22px 22px 0 0;overflow:auto}
+.sheet .wrap{display:grid;gap:12px}
+.sh{display:flex;justify-content:space-between;align-items:center}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.steps div{height:6px;border-radius:6px;background:#FFE9DA}
+.steps .on{background:var(--co)}
+.steps .cur{background:linear-gradient(90deg,var(--co) 50%,#FFE9DA 50%)}
+.snames{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;font-size:11.5px;color:var(--mute);text-align:center}
+.snames .cur{color:var(--ink);font-weight:700}
+.enter{animation:slide .28s ease-out}
+@keyframes slide{from{transform:translateX(24px);opacity:0}}
+.done{background:var(--panel);border:1px solid var(--ok);border-radius:16px;padding:22px;text-align:center;display:grid;gap:6px;justify-items:center;animation:pop .25s ease-out}
+.done b{font-size:20px}
+.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.chip{background:var(--panel);border:1px solid var(--line);font-size:15px;text-align:left}
+.chip.sel{border-color:var(--co);background:#FFE3DC}
+.chip small{display:block;font-size:12px;color:var(--mute)}
+.chip.no{text-decoration:line-through;opacity:.45}
+.scr{background:var(--panel);border-radius:14px;padding:14px;line-height:2.1;font-size:16px}
+.w{background:none;min-height:0;padding:2px 4px;border-radius:6px;border-bottom:2px dotted var(--mute);display:inline}
+.w.hit{background:var(--co);color:#FFFFFF;border-color:transparent;text-decoration:line-through}
+.ok{background:var(--or);color:#FFFFFF;font-weight:900;width:100%}
+.ghost{background:var(--panel);border:1px solid var(--line);width:100%}
+
+
+.end{display:grid;gap:16px;padding-top:20px}
+.end .badge{display:inline-block;border-radius:8px;padding:4px 12px;font-weight:900;color:#FFFFFF}
+.end h2{margin:0;font-size:36px;line-height:1.1;font-weight:900;text-wrap:balance}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat div{background:var(--panel);border-radius:14px;padding:10px;text-align:center}
+.stat b{display:block;font-size:24px}
+.stat span{font-size:12px;color:var(--mute)}
+.msg{background:var(--or);color:#FFFFFF;border-radius:20px;padding:20px;font-size:20px;font-weight:900;line-height:1.45}
+.lnk{display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:14px;background:var(--panel);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:700}
+.prize{background:#FFFFFF;color:var(--ink);border:3px dashed var(--or);border-radius:20px;padding:20px;display:grid;gap:8px;text-align:center}
+.prize .code{font-size:52px;font-weight:700;letter-spacing:8px;line-height:1}
+.prize.used{opacity:.5;filter:grayscale(1)}
+ 
+:root{--blue:#2865c6;--pink:#ca285b;--bg:#fffdfb;--panel:#fff5eb}
+body{background:linear-gradient(180deg,#fffdfb,#fff6ee);min-height:100svh}
+.wrap,.hud .in{max-width:540px}.brand{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--line);font-size:13px;font-weight:800}.brand b{font-size:20px;color:var(--or)}.brand span{color:var(--blue)}.brand em{font-style:normal;color:var(--pink)}
+.start h1{font-size:clamp(38px,10vw,48px)}.hero{display:grid;padding:8px}.hero .scene{height:150px}.hero p{margin:4px 10px 10px}.twoteam{display:grid;grid-template-columns:1fr 1fr;gap:8px}.teamtile{background:#fff3e5;border:1px solid #ffd1a5;border-radius:12px;padding:11px;font-size:13px;line-height:1.5}.teamtile b{display:block;color:#a94700}.teamtile.cloud{background:#edf4ff;border-color:#c5d9fc}.teamtile.cloud b{color:#2456a6}.start .tag{color:var(--or);font-weight:800}.goals{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.goals .t{display:grid;gap:1px}.goals .t b{font-size:19px}.goals .bar{height:7px}.hud{background:#fffdfb;box-shadow:0 4px 14px #5d32120b}.hud .clock{font-size:42px}.statusline{display:grid;grid-template-columns:1fr 1fr;gap:6px}.buff{font-size:12px;min-height:32px;border-radius:9px;background:#f6f1ed;padding:6px 8px;line-height:1.25;color:#76675d}.buff.on{background:#fff0dc;color:#a34e00;font-weight:800}.buff.cloud.on{background:#e6f0ff;color:#2456a6}.acts{background:#fffdfb}.ar{grid-template-columns:1fr 1fr}.ship{grid-column:1/-1}.partner{font-weight:800;font-size:14px;background:#ffead5;color:#9a4400;border:1px solid #ffc389}.partner.cloud{background:#e8f1ff;color:#2456a6;border-color:#bfd6fc}.partner:disabled{opacity:.7}.opt em{font-weight:700;color:#855215}.opt .gain{color:#18754d}.opt.special{background:#fff;border:2px solid #f6a152}.opt.special.cloud{border-color:#739ee7;background:#f7faff}.modal{z-index:25;align-items:start;padding:12px}.mbox{margin:auto;max-width:480px;border-color:var(--line);background:white;padding:16px;gap:10px}.mbox .scene{height:75px}.mbox h2{font-size:23px}.choice{border:1px solid #eadaca;background:#fff8f1}.choice .gain{color:#18754d;font-weight:800}.choice.premium{background:#fff0de;border:2px solid #f5a947}.choice.premium.cloud{background:#edf4ff;border-color:#79a3ef}.choice small{color:#6f625c}.choice span{font-size:13px}.choice b{font-size:16px}.end .stat b{font-size:27px}.end .stat span{font-size:11px}.end .msg{font-size:18px}.lead{display:grid;gap:10px;padding:17px;border-radius:18px;background:#fff;border:1px solid var(--line)}.lead h3{font-size:23px;line-height:1.25;margin:0}.lead label{display:block;font-size:14px;font-weight:700}.lead input:not([type=checkbox]),.lead select{width:100%;border:1px solid #d9cbbf;border-radius:10px;padding:11px;font:inherit;background:white;color:var(--ink);margin-top:5px}.lead input[type=checkbox]{accent-color:var(--or);width:19px;height:19px;flex:none;margin:2px 0}.lead .check{display:flex;align-items:flex-start;gap:9px;font-weight:500;line-height:1.5}.lead fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}.lead legend{font-weight:800;margin-bottom:8px}.lead .feedback{font-size:14px;color:#8b4200;overflow-wrap:anywhere}.lead details{font-size:12px;color:var(--mute);line-height:1.6}.lead .warn{background:#fff3d7;padding:10px;border-radius:9px;font-size:13px}.prize .code{font-size:38px;letter-spacing:3px;overflow-wrap:anywhere}.prize .small{font-size:12px}.end .badge{width:max-content}.toast{bottom:175px}.flash{pointer-events:none}.small{line-height:1.5}.faint{color:var(--mute);font-size:13px}.no{font-size:13px;color:var(--mute)}@media(max-width:360px){.wrap{padding-left:10px;padding-right:10px}.hud{padding:10px}.goals .t{font-size:10px}.goals .t b{font-size:16px}.clock{width:72px}.scene{height:86px}} 
+
+.team-picker{display:grid;gap:7px}.team-picker-head{display:flex;justify-content:space-between;align-items:center;gap:7px;font-size:13px;color:var(--mute)}.team-picker-head strong{font-size:15px;color:var(--ink)}.team-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.team-option{border-radius:15px;background:#fff3e7;border:1px solid #ffca96;padding:7px;display:grid;align-content:start;gap:5px}.team-option.cloud{background:#edf4ff;border-color:#bacff7}.team-option.due{box-shadow:0 0 0 2px #f1aa62}.team-option.cloud.due{box-shadow:0 0 0 2px #80a9e9}.team-join{display:grid;text-align:left;gap:5px;border:0;padding:8px 7px;background:#fffdf9;color:#9c4400;border-radius:10px;line-height:1.25;min-height:0;width:100%}.team-option.cloud .team-join{background:#fff;color:#2456a6}.team-join b{font-size:14px;line-height:1.3}.team-join .scoregain{font-size:23px;font-weight:900;color:#137344;letter-spacing:-.4px;line-height:1.1}.team-join .savegain{font-size:12px;color:#137344;font-weight:700}.team-join .buffgain{font-size:11px;line-height:1.4;color:#17693f}.team-join .costline{font-size:11px;line-height:1.5;color:#6a5850;padding-top:4px;border-top:1px solid #eadfd5}.join-action{display:block;border-radius:7px;background:#e97818;color:white;text-align:center;padding:6px 4px;font-weight:800;font-size:12px;line-height:1.3}.team-option.cloud .join-action{background:#2865c6}.team-join:disabled .join-action{background:#8a8179}.team-join:disabled{opacity:.78;cursor:default}.self-choice{display:grid;text-align:left;gap:2px;background:transparent;border:1px solid #e6c5a7;border-radius:8px;padding:6px 7px;min-height:0;font-size:11px;line-height:1.35;color:#6c5343}.team-option.cloud .self-choice{border-color:#bdd0ef;color:#385c8f}.self-choice b{font-size:12px}.self-choice:disabled{opacity:.72}.team-option.joined .team-join{opacity:1}.team-option.joined .join-action{background:#18754d}.team-option.joined .self-choice{display:none}.team-picker-foot{font-size:11px;line-height:1.4;color:var(--mute);text-align:center}.toast{bottom:90px}
+@media(max-width:360px){.team-option{padding:5px}.team-join{padding:7px 5px}.team-join b{font-size:12px}.team-join .scoregain{font-size:20px}}
+
+/* 手機街機工作台：清楚的數字、任務大圖與星星道具 */
+body.playing{height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:none;padding-bottom:env(safe-area-inset-bottom,0px)}
+body.playing .hud{position:relative;flex:0 0 auto;padding:12px 16px 10px;background:#fffdf9}
+body.playing .hud .in{gap:8px;max-width:520px}
+body.playing .row1{gap:14px}body.playing .clock{font-size:36px;width:74px}
+body.playing .res{gap:5px 12px}body.playing .meter{gap:3px;font-size:13px}
+body.playing .goals{gap:12px}
+body.playing .goals .t{display:flex;justify-content:space-between;align-items:baseline;gap:2px;font-size:12px;white-space:nowrap}
+body.playing .goals .t b{font-size:17px}
+body.playing .statusline{display:none}body.playing .bar{height:6px}
+body.playing #vPlay{flex:1;min-height:0;width:100%;max-width:520px;padding:12px 16px 8px;display:flex;flex-direction:column;gap:11px;overflow:hidden}
+body.playing .team-picker{gap:8px;flex:none}
+body.playing .team-picker-head{font-size:14px;align-items:center;line-height:1.45}
+body.playing .team-picker-head strong{font-size:16px;white-space:nowrap}
+body.playing #powerHint{font-size:13px;text-align:right;font-weight:700;color:#9d5b13}
+body.playing .team-grid{gap:10px;align-items:start}
+body.playing .team-option{padding:0;gap:0;border:1.5px solid #e7b77b;border-radius:14px;background:#fff3dc;overflow:hidden;position:relative;color:#8f4604}
+body.playing .team-option.cloud{background:#eaf3fe;border-color:#b0c8ed;color:#2456a6}
+body.playing .team-option.recommended{border-color:#e79c22;box-shadow:0 0 0 2px #fbd66f,0 0 13px #f7d77590}
+body.playing .team-option.cloud.recommended{border-color:#628cdb;box-shadow:0 0 0 2px #bddaff,0 0 13px #b3d9ff90}
+body.playing .team-join{position:relative;display:grid;gap:5px;padding:10px 11px;background:transparent;color:inherit;border-radius:0;min-height:0;text-align:left;line-height:1.25}
+body.playing .team-option.cloud .team-join{background:transparent;color:inherit}
+body.playing .team-name{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:900;line-height:1.3}
+body.playing .power-star{display:inline-grid;place-items:center;flex:none;font-size:24px;line-height:1;color:#f6b617;text-shadow:1px 2px #a75f15,0 0 7px #fce295}
+body.playing .team-option.cloud .power-star{color:#699ce9;text-shadow:1px 2px #214f9a,0 0 8px #b7d5ff}
+body.playing .recommended .power-star{animation:powerTwinkle 1.35s ease-in-out infinite}
+@keyframes powerTwinkle{0%,100%{transform:scale(1) rotate(-8deg)}50%{transform:scale(1.22) rotate(8deg);filter:brightness(1.13)}}
+body.playing .team-join .scoregain{font-size:26px;line-height:1.05;letter-spacing:-.7px;color:#18754d;font-weight:900}
+body.playing .team-join .scoregain small{font-size:14px;letter-spacing:0;font-weight:800}
+body.playing .team-join .buffgain{font-size:13px;line-height:1.4;color:#155e3a;font-weight:700}
+body.playing .team-join .costline{font-size:12px;line-height:1.4;color:#705b48;border:0;padding:0;white-space:normal}
+body.playing .join-action{background:#e97818;color:white;border-radius:8px;text-align:center;font-size:14px;line-height:1.3;padding:6px;font-weight:800}
+body.playing .team-option.cloud .join-action{background:#2865c6}
+body.playing .team-join:disabled .join-action{background:#8e857e}
+body.playing .self-choice{border:0;border-top:1px solid #eacda8;border-radius:0;display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;padding:8px 10px;min-height:39px;background:#fffdf97d;color:#6f513a;font-size:12px;line-height:1.25;text-align:left}
+body.playing .self-choice b{font-size:13px}
+body.playing .self-choice span{font-size:12px}
+body.playing .team-option.cloud .self-choice{border-color:#c4d7f4;color:#385a86;background:#fff9}
+body.playing .team-option.joined{background:#f0f8ed;border-color:#b0cda9;box-shadow:none}
+body.playing .team-option.joined .team-join{padding:10px;opacity:1}
+body.playing .team-option.joined .scoregain{font-size:20px}
+body.playing .team-option.joined .power-star{color:#25925e;text-shadow:none;animation:none}
+body.playing .team-option.joined .self-choice{display:none}
+body.playing .team-picker-foot{display:none}
+body.playing .qh{font-size:14px;align-items:center;line-height:1.3;flex:none}
+body.playing .qh b{font-size:16px}
+body.playing #cards{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;display:flex;align-items:flex-start;scrollbar-width:thin}
+body.playing .card{width:100%;padding:12px;gap:9px;border-radius:15px;display:grid;animation:none}
+body.playing .card.supported{border-color:#86c19e;background:#f4fbf5}
+body.playing .card .scene{width:100%;height:clamp(84px,12.5dvh,130px);border-radius:10px;flex:none}
+body.playing .card .ch{align-items:center;gap:8px;line-height:1.35}
+body.playing .card .ch b{font-size:20px}
+body.playing .task-category{font-size:13px;font-weight:700;color:#946c53;line-height:1.3}
+body.playing .task-context{font-size:15px;line-height:1.5;color:#654b3e}
+body.playing .boostline{background:#def3e6;color:#17693f;border-radius:8px;padding:7px 9px;font-size:13px;font-weight:800;line-height:1.4}
+body.playing .task-tip{background:#fff0c9;color:#915a12;border-radius:8px;padding:7px 9px;font-size:13px;font-weight:700;line-height:1.4}
+body.playing .opts{gap:7px}
+body.playing .opt{min-height:54px;padding:9px 11px;gap:4px;border-radius:10px;line-height:1.35;border:1px solid #f5d6bd}
+body.playing .opt b{font-size:16px}
+body.playing .opt em{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 10px;font-size:14px;line-height:1.35}
+body.playing .opt .gain{font-size:14px;font-weight:800;color:#147345}
+body.playing .opt s{color:#987f70;font-weight:500}
+body.playing .opt .upgraded{font-weight:900;color:#147345;font-size:15px}
+body.playing .card.supported .opt{background:#fff;border-color:#cce8d5}
+body.playing #queue{display:none}
+body.playing .acts{position:static;padding:0;gap:4px;background:transparent;flex:none}
+body.playing .ship{font-size:17px;min-height:44px;padding:8px}
+body.playing #shipHint{font-size:12px;line-height:1.3}
+body.playing #empty{align-self:start;font-size:15px;padding:15px;flex:1}
+body.playing .toast{bottom:64px;font-size:14px;padding:9px 14px}
+@media(max-width:420px){body.playing #vPlay{padding-inline:12px;gap:8px}body.playing .hud{padding-inline:12px}body.playing .team-grid{gap:8px}body.playing .team-join{padding:8px;gap:4px}body.playing .team-name{font-size:13px;gap:4px}body.playing .power-star{font-size:21px}body.playing .team-join .scoregain{font-size:24px}body.playing .team-join .buffgain{font-size:13px}body.playing .self-choice{padding:6px 8px;display:grid;gap:2px}body.playing .goals .t{display:grid;gap:1px}}
+@media(max-height:740px){body.playing .hud{padding-block:8px}body.playing #vPlay{padding-block:8px 6px;gap:7px}body.playing .team-picker{gap:5px}body.playing .team-join{padding:7px 9px;gap:3px}body.playing .self-choice{min-height:34px}body.playing .card{padding:10px;gap:7px}body.playing .card .scene{height:82px}body.playing .opt{min-height:48px;padding:7px 9px}body.playing .ship{min-height:40px}}
+@media(max-height:620px){body.playing .card .scene{height:72px}body.playing .team-picker-head strong{font-size:14px}body.playing #powerHint{font-size:12px}body.playing .team-join .scoregain{font-size:23px}body.playing .team-join .buffgain{font-size:12px}body.playing .team-name{font-size:13px}}
+@media(prefers-reduced-motion:reduce){body.playing .power-star{animation:none!important}}
+</style></head><body>
+<section id="vStart" class="wrap start"><div class="brand"><b>cacaFly</b><span>Cloud AI+</span><em>KOL 發案中心</em></div><div class="tag">電玩展限定・120 秒上市挑戰</div><h1>今天換你當<br><span>遊戲 PM！</span></h1><div class="hero"><div class="scene" id="heroScene"></div><p><b>距離新遊戲上市只剩 120 秒！</b><br><span class="small">Bug、素材、網紅邀約、營運數據……你能順利完成上市嗎？</span></p></div><div class="twoteam"><div class="teamtile"><b>KOL 發案中心</b>讓遊戲被看見<br>KOL × 直播 × 短影音 × 口碑</div><div class="teamtile cloud"><b>Cloud AI+</b>讓營運更聰明<br>數據 × 語意 × AI Agent × 治理</div></div><ul class="rules"><li><i>1</i><span>處理任務、善用時間、預算與團隊精力。</span></li><li><i>2</i><span>找神隊友組隊，解鎖持續增益！</span></li><li><i>3</i><span>完成上市挑戰，取得 PM 評級及抽獎機會。</span></li></ul><button class="big" id="go">開始 120 秒挑戰</button></section>
+<section id="vRole" class="wrap role hide"><div class="brand"><b>cacaFly</b><span>Cloud AI+</span><em>KOL 發案中心</em></div><h2>你是《喵星守衛隊》的遊戲 PM！</h2><div class="scene" id="roleScene"></div><div class="box"><h3>挑戰目標</h3><div class="kv"><b>上市準備度</b><span>達到 70% 才能順利上市。</span><b>行銷聲量</b><span>讓更多玩家看見你的遊戲。</span><b>智慧營運</b><span>加速數據整合與營運決策。</span></div></div><div class="box"><h3>初始資源</h3><div class="kv"><b>120 秒</b><span>倒數結束即結算，任務也會耗時。</span><b>100 萬</b><span>遊戲模擬預算，策略運用資源。</span><b>100 精力</b><span>自行處理任務會消耗精力。</span></div></div><div class="note">組隊後會立即安排相關任務，並顯示增益前後的差異。自行處理也能取得高分。<br>任務堆積時，上市準備度會降低。</div><button class="big" id="roleGo">接下任務，開始倒數</button></section>
+<header id="vHud" class="hud hide"><div class="in"><div class="row1"><div class="clock n" id="clk">120</div><div class="res"><div class="meter"><div class="t"><span>可用預算</span><b id="bT">100 萬</b></div><div class="bar"><div id="bB" style="background:#ef9a45"></div></div></div><div class="meter"><div class="t"><span>團隊精力</span><b id="eT">100</b></div><div class="bar"><div id="eB" style="background:#1f9d6b"></div></div></div></div></div><div class="goals"><div class="meter"><div class="t"><span>上市準備度</span><b id="rT">20%</b></div><div class="bar"><div id="rB" style="background:#f0600f"></div></div></div><div class="meter"><div class="t"><span>行銷聲量</span><b id="zT">10%</b></div><div class="bar"><div id="zB" style="background:#d64171"></div></div></div><div class="meter"><div class="t"><span>智慧營運能力</span><b id="aT">15%</b></div><div class="bar"><div id="aB" style="background:#4285f4"></div></div></div></div><div class="statusline"><div id="kb" class="buff">KOL 神隊友・待組隊</div><div id="ab" class="buff cloud">Cloud AI+・待組隊</div></div></div></header>
+<main id="vPlay" class="wrap play hide"><div class="team-picker"><div class="team-picker-head"><strong>神隊友道具</strong><span id="powerHint" aria-live="polite"></span></div><div class="team-grid"><div class="team-option" id="kolOption"><button id="kolBtn" class="team-join" type="button"></button><button id="kolSelf" class="self-choice" type="button"></button></div><div class="team-option cloud" id="aiOption"><button id="aiBtn" class="team-join" type="button"></button><button id="aiSelf" class="self-choice" type="button"></button></div></div><div class="team-picker-foot">以上為遊戲模擬效益・節省資源相較首次自行處理</div></div><div class="qh"><b>PM 任務工作台</b><span id="qn"></span></div><div id="cards"></div><div id="queue" class="queue"></div><div id="empty" class="empty hide">暫時沒有新任務，下一張即將抵達！</div><div class="acts"><div class="ar"><button id="shipBtn" class="ship">宣布上市</button></div><span class="small" id="shipHint" style="text-align:center"></span></div></main>
+<div id="toast" class="toast" role="status"></div>
+<section id="vEnd" class="wrap end hide"></section>
+<script>
+'use strict';
+const CONFIG={API_URL:https://script.google.com/macros/s/AKfycbyZBMJTeKBXdSBt3lccIoCUc0wMwvDi6aafv4zZ1RgbUwMZJfAgciyKJ-s-KPzjFRRd/exec'',GA4_ID:'',PRIVACY_URL:https://docs.google.com/document/d/1qQ1f_ybtiRBHmJScb7wVdfpeVrpYykScaTAI0kiMyBY/edit?usp=sharing'',EVENT:'game-expo-pm',PRIZE_MINUTES:15}; // 正式上線前依部署說明填入
+const $=id=>document.getElementById(id);
+const ICON={
+ bug:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF6F61" stroke-width="2" stroke-linecap="round"><rect x="7" y="7" width="10" height="13" rx="5"/><path d="M12 7V4M4 11h3M17 11h3M4 17h3M17 17h3M9 4l1.5 2M15 4l-1.5 2"/></svg>',
+ img:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFB020" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg>',
+ store:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#52D6A0" stroke-width="2" stroke-linecap="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>',
+ boss:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF6B1A" stroke-width="2" stroke-linecap="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M12 8v3M12 13.5v.5"/></svg>',
+ lang:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B4B0BF" stroke-width="2" stroke-linecap="round"><path d="M3 5h10M8 3v2M5 5q1 6 7 9M11 5q-1 6-7 9M13 21l4-10 4 10M14.5 17h5"/></svg>',
+ mic:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFB020" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>'
+};
+const F="font-family=\"Chakra Petch,Noto Sans TC,monospace\" font-weight=\"700\"";
+const PAL={k:'#14131A',s:'#F2C9A5',h:'#3A2A22',o:'#FF6B1A',d:'#3A3E50',w:'#F6F3EE',r:'#FF6F61',y:'#FFB020',g:'#8A869A',p:'#4A4658',n:'#52D6A0',b:'#6FA8FF',e:'#FFE9DA',t:'#A0E0FF'};
+function spr(rows,x,y,sw,u){u=u||4;let o='';rows.forEach((r,j)=>{for(let i=0;i<r.length;i++){let c=r[i];if(c==='.')continue;if(sw&&sw[c])c=sw[c];o+=`<rect x="${x+i*u}" y="${y+j*u}" width="${u}" height="${u}" fill="${PAL[c]}"/>`;}});return o;}
+const HEAD=["...hhhhhh...","..hhhhhhhh..",".ohssssssho.",".osksssskso.",".osssssssso."];
+const LEGS=["...dd..dd...","...dd..dd...","...dd..dd...","..kkk..kkk.."];
+const PM_A=[...HEAD,"..sssrrsss..","...ssssss...","..oooooooo..",".soooowooos.",".soooooooos.",".s.oooooo.s.","...oooooo...",...LEGS];
+const PM_B=[...HEAD,"..ssskksss..","s..ssssss..s","s.oooooooo.s","s.oooowooo.s","..oooooooo..","...oooooo...","...oooooo...",...LEGS];
+const BOSS_A=["...gggggg...","..gggggggg..","..kkssssskk.","..skssssks..","..ssssssss..","..sskkkkss..","...ssssss...","..pppwrwpp..",".spppprppps.",".spppprppps.",".s.pppppp.s.","...pppppp...","...pp..pp...","...pp..pp...","...pp..pp...","..kkk..kkk.."];
+const BOSS_B=["...gggggg...","..gggggggg..","..kkssssskk.","..skssssks..","..ssssssss.s","..sskkkkss.s","...ssssss.s.","..pppwrwpps..",".spppprpppp.",".spppprppp..",".s.pppppp...","...pppppp...","...pp..pp...","...pp..pp...","...pp..pp...","..kkk..kkk.."];
+const BUG_A=["r.....r",".rrrrr.","rrkrkrr",".rrrrr.","r.r.r.r"],BUG_B=[".r...r.",".rrrrr.","rrkrkrr",".rrrrr.",".r.r.r."];
+const LAPTOP=["..gggggg..","..gbbbbg..","..gbbbbg..","..gggggg..","gggggggggg","gggggggggg"];
+const MONI=["gggggggggggggg","gbbbbbbbbbbyyg","gbbbbbbbbbbyyg","gbbbbbbbbbbbbg","gbbbbnnbbbbbbg","gbbbnnnnbbnbbg","gbbnnnnnnnnnbg","gnnnnnnnnnnnng","gggggggggggggg","......gg......","....gggggg...."];
+const DOC=["wwwwwwww","wggggggw","wwwwwwww","wggggwww","wwwwwwww","wggggggw","wwwwwwww","wgggwwww","wwwwwwww","wwwwwwww"];
+const MIC=[".gg.","gggg","gggg",".gg.",".k..",".k..",".k.."];
+const CAM=["...ww.","wwwwww","wkkkww","wkrkww","wkkkww","wwwwww"];
+const FLOOR='<rect x="0" y="100" width="320" height="10" fill="#FFD9BF"/>';
+const fr=(a,b)=>`<g class="f1">${a}</g><g class="f2">${b}</g>`;
+const sv=inner=>`<svg class="px" viewBox="0 0 320 110" shape-rendering="crispEdges" aria-hidden="true">${FLOOR}${inner}</svg>`;
+const SCENE={
+ bug:sv(`${fr(spr(PM_A,96,36),spr(PM_B,96,36))}<g class="blink">${spr(["kk","yy","yy","yy","..","yy"].map(r=>r.replace(/k/g,'.')),116,8)}</g>${spr(LAPTOP,160,76)}<g class="crawl">${fr(spr(BUG_A,20,80),spr(BUG_B,20,80))}</g><g class="crawl d2">${fr(spr(BUG_B,226,80),spr(BUG_A,226,80))}</g><text x="210" y="40" font-size="13" fill="#FF6F61" ${F} class="blink">ERROR!</text>`),
+ img:sv(`<g class="shake">${spr(PM_A,56,36)}</g>${spr(MONI,148,26)}<g class="blink"><path d="M160 36l32 24M192 36l-32 24" stroke="#FF6F61" stroke-width="5" shape-rendering="auto"/></g><text x="216" y="20" font-size="12" fill="#B35C00" ${F}>這張不行…</text>`),
+ store:sv(`${fr(spr(PM_A,60,36),spr(PM_B,60,36))}${spr(DOC,160,52)}<g class="slam"><rect x="186" y="54" width="58" height="26" rx="2" fill="none" stroke="#FF6F61" stroke-width="4"/><text x="215" y="73" text-anchor="middle" font-size="15" fill="#FF6F61" ${F}>退件</text></g>`),
+ boss:sv(`${fr(spr(BOSS_A,48,36),spr(BOSS_B,48,36))}<g class="bob"><rect x="106" y="10" width="104" height="30" rx="4" fill="#F6F3EE"/><path d="M116 40l-6 10 16-10z" fill="#F6F3EE"/><text x="158" y="31" text-anchor="middle" font-size="15" fill="#14131A" ${F}>快一點！</text></g>${spr(PM_A,232,36,{o:'o'})}<g class="drop">${spr(["t","t","t"],284,34)}</g>`),
+ lang:sv(`${fr(spr(PM_A,134,36),spr(PM_B,134,36))}<text x="92" y="70" font-size="22" fill="#E08A00" ${F} class="up">あ</text><text x="210" y="66" font-size="22" fill="#6FA8FF" ${F} class="up d2">A</text><text x="112" y="50" font-size="20" fill="#FF6F61" ${F} class="up d3">한</text><text x="196" y="44" font-size="20" fill="#1F9D6B" ${F} class="up d4">?</text>`),
+ mic:sv(`${spr(PM_A,56,36,{o:'b',h:'y'})}<g class="bob">${spr(MIC,104,56)}</g>${spr(CAM,150,20)}<g class="blink"><text x="178" y="20" font-size="11" fill="#FF6F61" ${F}>● REC</text></g>${fr(spr(PM_A,226,36),spr(PM_B,226,36))}`)
+};
+const TEAM_SCENE=sv(`<g class="bob">${spr(PM_B,24,36)}</g><g class="bob d2">${spr(PM_A,96,36,{o:'b',h:'y'})}</g><g class="bob d3">${spr(PM_B,168,36,{o:'n',h:'h'})}</g><g class="bob d4">${spr(PM_A,240,36,{o:'r',h:'y'})}</g><text x="160" y="22" text-anchor="middle" font-size="16" fill="#F0600F" ${F} class="blink">TEAM UP!</text>`);
+const DEFS=[
+ {id:'bug',w:3,ic:'bug',t:'修 Bug',v:['測試組回報：開場動畫一播完，遊戲就直接閃退。上市當天如果還有這個問題，評論區一定會炸鍋。','封測玩家發現存檔會消失，玩了 10 小時的進度全部歸零。這種 Bug 最容易被截圖貼上社群。','主角走到某個角落會卡進牆壁出不來，只能重開遊戲。要是實況主直播時遇到，會變成全網笑點。'],o:[{l:'加班自己修',d:'你親自盯著工程師熬夜修好。問題解決了，但你會累壞。',e:25,r:15},{l:'外包修',d:'花錢請外部團隊處理，省下你的力氣，但預算會少一截。',b:20,r:15},{l:'先不修',d:'先上市再說。現在省時省力，但上市準備度會下降。',r:-5,msg:'Bug 還在，玩家會發現的……'}]},
+ {id:'img',w:3,ic:'img',t:'素材確認',v:['美術交來的宣傳主視覺是正方形，但商店和廣告需要 16:9 橫圖。尺寸不對，廣告就上不了架。','仔細一看，主視覺角色的手指畫成了六根。被眼尖的玩家發現，一定會被做成梗圖。','商店頁的遊戲圖示裡，Logo 小到在手機上完全看不清。玩家滑過去，根本不知道這是什麼遊戲。'],o:[{l:'退回重做',d:'請美術重新繪製，品質有保障，但要多等一段時間。',t:5,r:10},{l:'自己修圖',d:'你打開修圖軟體自己動手，很快就好，但很耗精力。',e:15,r:10},{l:'直接用',d:'先湊合著用。省事，但宣傳效果會打折。',r:5,z:-10,msg:'素材糊糊的，聲量 −10'}]},
+ {id:'store',w:2,ic:'store',t:'上架補件',v:['應用程式商店審核退件，要求補上遊戲分級文件。沒有過審，遊戲就無法在上市日上架。','商店頁上的隱私權政策連結打不開，被審核人員退回。要修好連結，重新送審。','上傳的商店截圖尺寸不符規格，整份申請被退件。要重新輸出截圖，再送一次。'],o:[{l:'馬上補',d:'現在就把資料準備好重新送審，上架進度順利往前推。',e:10,r:12},{l:'晚點再說',d:'先處理別的事。這件會在 3 秒後變成急件跑回來，而且更累人。',later:1}]},
+ {id:'boss',w:2,ic:'boss',t:'老闆催進度',v:['老闆走過來：「上市日期已經對外公布了，絕對不能延！」他要你馬上說明目前進度。','老闆：「聽說競品下週就上市，我們能不能提早？」你得說明為什麼不行。','老闆：「董事會下午想看實機 Demo，你準備一下。」又是一件計畫外的事。'],o:[{l:'開會報告',d:'花時間好好說明進度。老闆安心了，準備度小幅提升。',t:8,r:5},{l:'傳訊息敷衍',d:'先回「收到，處理中」。現在省時間，但老闆下次來催，會花你兩倍時間。',dbl:1,msg:'老闆下次會更兇……'}]},
+ {id:'lang',w:2,ic:'lang',t:'多語系',v:['日文版字幕還沒翻譯，日本市場的上架時間就快到了。沒有字幕，日本玩家看不懂劇情。','韓文版的介面文字太長，按鈕上的字全部跑出框外，看起來很不專業。','英文版劇情有錯字，被海外玩家在論壇上截圖抓包，得趕快修正。'],o:[{l:'找翻譯社',d:'交給專業翻譯團隊處理，品質穩定，但要花預算。',b:10,r:8},{l:'自己硬翻',d:'你自己查字典慢慢翻。省錢，但非常累。',e:20,r:8}]},
+ {id:'mic',w:1,ic:'mic',t:'曝光邀約',v:['遊戲媒體想做一篇獨家專訪介紹新遊戲。能增加曝光，但你要空出時間受訪。','一位人氣實況主想在上市前搶先試玩直播。能增加曝光，但你要花時間準備試玩版。','電視台想拍開發團隊的幕後花絮。能增加曝光，但要花時間配合拍攝。'],o:[{l:'接受邀約',d:'花一點時間配合，換來一波宣傳聲量。',t:5,z:8},{l:'婉拒',d:'專心處理手上的工作，但錯過一次曝光機會。',msg:'錯過一次曝光'}]}
+];
+const task=(id,group,ic,t,s,o)=>({id,group,ic,t,v:[s],o});
+DEFS.forEach(d=>d.group=d.id==='mic'?'kol':'launch');
+DEFS.push(
+ task('creator','kol','mic','找不到合適的實況主！','上市前的試玩邀約還沒確認，該如何找對玩家受眾？',[{l:'整理創作者名單並聯繫',d:'依遊戲類型媒合合適的創作者。',t:7,e:9,z:15},{l:'快速投放廣告',d:'先提高曝光，後續再安排創作者合作。',b:8,z:11}]),
+ task('video','kol','img','短影音來不及！','上市宣傳影片尚未完成，社群活動明天開始。',[{l:'整理亮點並剪輯精華',d:'製作適合短影音渠道的遊戲片段。',t:6,e:10,z:14},{l:'集中推廣現有素材',d:'優先運用現有素材。',b:5,z:10}]),
+ task('word','kol','mic','玩家評價兩極！','社群討論很熱烈，但團隊還不知道玩家在意哪些問題。',[{l:'整理口碑並回應',d:'掌握玩家回饋，規劃口碑內容。',t:6,e:10,z:15},{l:'先發布說明貼文',d:'快速回應目前最常見的疑問。',e:5,z:8}]),
+ task('data','ai','store','營運數據散落各處！','玩家行為、客服與廣告數據分散在不同系統。',[{l:'整合資料來源',d:'建立可重複使用的營運資料。',t:8,e:10,a:16},{l:'先整理核心報表',d:'先處理上市所需的關鍵資料。',t:4,e:8,a:9}]),
+ task('semantic','ai','img','報表數字不一致！','行銷與營運對活躍玩家的定義不同，報告出現兩種數字。',[{l:'建立共用指標定義',d:'整理語意層，讓不同團隊使用一致的數據。',t:7,e:10,a:16},{l:'先開會核對數字',d:'暫時確認本次報表。',t:4,e:6,a:8}]),
+ task('agent','ai','boss','老闆要營運洞察！','老闆希望立刻知道玩家留存與上市活動的表現。',[{l:'串聯資料與 AI Agent',d:'讓營運問題能透過企業知識與數據快速查詢。',t:8,e:10,a:17},{l:'自行整理營運簡報',d:'手動彙整這次需要的重點。',t:5,e:8,a:10}]),
+ task('govern','ai','store','未公開資料不能外流！','AI 工具需要查詢內部資料，但只有授權成員可以看到新作資訊。',[{l:'設定資料與存取權限',d:'建立治理規則、授權與使用範圍。',t:6,e:10,a:16},{l:'先使用公開資訊',d:'縮小範圍並避免敏感資料外流。',t:3,e:5,a:9}])
+);
+const TOPICS=['KOL 合作與遊戲行銷','實況直播、短影音與口碑整合','數據整合與遊戲營運分析','AI 知識平台與 AI Agent','GCP 雲端服務與架構優化','目前無需求，單純參加活動'];
+const ROLES=['遊戲開發商／發行商','遊戲營運／行銷人員','企業／品牌／代理商','創作者／實況主','一般玩家／學生','其他'];
+const clamp=(v,a=0,b=100)=>Math.min(b,Math.max(a,v));
+function id(){return Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');}
+const demo=!CONFIG.API_URL;
+let S,timer,uid=0,current=null,toastTimer,activeForm=false;
+function track(event,params={}){if(CONFIG.GA4_ID&&window.gtag)gtag('event',event,params);}
+if(/^G-[A-Z0-9]+$/.test(CONFIG.GA4_ID)){window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config',CONFIG.GA4_ID);const tag=document.createElement('script');tag.async=true;tag.src='https://www.googletagmanager.com/gtag/js?id='+CONFIG.GA4_ID;document.head.append(tag);}
+track('expo_view');
+function toast(m){$('toast').textContent=m;$('toast').classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('on'),1800);}
+function show(section){document.body.classList.toggle('playing',section==='vPlay');for(const n of ['vStart','vRole','vHud','vPlay','vEnd'])$(n).classList.toggle('hide',section==='vPlay'?!['vHud','vPlay'].includes(n):n!==section);window.scrollTo(0,0);}
+function hud(){
+ $('clk').textContent=S.t;$('clk').classList.toggle('low',S.t<=15);
+ for(const [k,v] of [['b',S.b],['e',S.e],['r',S.r],['z',S.z],['a',S.a]]){$(k+'T').textContent=v+(k==='b'?' 萬':k==='e'?'':'%');$(k+'B').style.width=v+'%';}
+ for(const [g,k,label] of [['kol','k','KOL 神隊友'],['ai','a','Cloud AI+']]){
+  $(k+'b').classList.toggle('on',S[g]);$(k+'b').textContent=label+(S[g]?'・增益生效':S.decided[g]?'・已自行處理':'・待決策');
+  renderTeam(g);
+ }
+ renderPowerHint();
+ $('shipBtn').disabled=!canShip();$('shipHint').textContent=canShip()?'已符合上市條件，或繼續提升成果。':'上市準備度需達 70%，並完成兩項關鍵決策。';
+}
+function canShip(){return S.run&&S.r>=70&&S.decided.kol&&S.decided.ai;}
+function shuffle(a){return a.sort(()=>Math.random()-.5);}
+function buildBag(){let launch=shuffle(DEFS.filter(d=>d.group==='launch')),kol=shuffle(DEFS.filter(d=>d.group==='kol')),ai=shuffle(DEFS.filter(d=>d.group==='ai')),bag=[];while(launch.length||kol.length||ai.length){if(launch.length)bag.push(launch.pop());if(kol.length)bag.push(kol.pop());if(ai.length)bag.push(ai.pop());if(launch.length)bag.push(launch.pop());}return bag;}
+function spawn(){if(S.cards.length>=3)return;if(S.deferred.length){S.cards.push(S.deferred.shift());return;}if(!S.bag.length)S.bag=buildBag();let d=S.bag.shift();S.cards.push({id:++uid,d,s:d.v[Math.floor(Math.random()*d.v.length)]});}
+function adj(o,c,withTeam=true){let x={...o};if(c.urg&&x.e)x.e+=5;if(c.d.id==='boss'&&S.dbl&&x.t)x.t*=2;
+ if(withTeam&&c.d.group==='kol'&&S.kol){if(x.t)x.t=Math.ceil(x.t/2);if(x.z>0)x.z=Math.ceil(x.z*1.3);}
+ if(withTeam&&c.d.group==='ai'&&S.ai){if(x.t)x.t=Math.ceil(x.t/2);if(x.e)x.e=Math.ceil(x.e/2);}
+ if(S.e===0&&!x.later)x.t=(x.t||0)+3;
+ return x;
+}
+function cost(o,base){
+ const parts=[];
+ for(const [k,n] of [['r','準備'],['z','聲量'],['a','營運']])if(o[k]||base[k]){
+  const now=clamp(S[k]+(o[k]||0))-S[k],old=clamp(S[k]+(base[k]||0))-S[k];
+  const fmt=v=>(v>=0?'+':'')+v;
+  parts.push('<span class="gain">'+n+' '+(now!==old?'<s>'+fmt(old)+'</s> → <b class="upgraded">'+fmt(now)+'</b>':fmt(now))+'</span>');
+ }
+ for(const [k,n,unit] of [['b','投入','萬'],['t','耗時','秒'],['e','精力','']])if(o[k]||base[k]){
+  const now=o[k]||0,old=base[k]||0;
+  parts.push('<span>'+n+' '+(now!==old?'<s>'+old+'</s> → <b class="upgraded">'+now+unit+'</b>':now+unit)+'</span>');
+ }
+ return parts.join('')||'<span>不消耗資源</span>';
+}
+// 讓剛加入的專家先接手相關任務；原來的任務保留。
+function prioritizeTeam(g){
+ const i=S.cards.findIndex(c=>c.d.group===g);
+ if(i>=0){S.cards.unshift(S.cards.splice(i,1)[0]);return;}
+ const j=S.deferred.findIndex(c=>c.d.group===g);
+ if(j>=0){S.cards.unshift(S.deferred.splice(j,1)[0]);}
+ else{
+  let k=S.bag.findIndex(d=>d.group===g);
+  if(k<0){S.bag.push(...buildBag());k=S.bag.findIndex(d=>d.group===g);}
+  if(k<0)return;
+  const d=S.bag.splice(k,1)[0];S.cards.unshift({id:++uid,d,s:d.v[Math.floor(Math.random()*d.v.length)]});
+ }
+ if(S.cards.length>3)S.deferred.unshift(S.cards.pop());
+}
+function render(){
+ $('qn').textContent='待辦 '+(S.cards.length+S.deferred.length)+' ・ 完成 '+S.done;
+ $('queue').innerHTML=S.cards.slice(1).map(c=>'<span class="pill">'+c.d.t+'</span>').join('');
+ let c=S.cards[0],box=$('cards');$('empty').classList.toggle('hide',!!c);
+ if(!c){box.innerHTML='';current=null;return;}
+ const key=[c.id,S.kol,S.ai,S.b,S.dbl,S.r,S.z,S.a,S.e===0].join('|');
+ if(current===key)return;current=key;
+ const group=c.d.group,tag=group==='ai'?'Cloud AI+ 智慧營運':group==='kol'?'KOL 行銷':'上市管理';
+ const supported=(group==='ai'&&S.ai)||(group==='kol'&&S.kol);
+ // 首句足以交代當前情境，選項保留實際效果，避免手機上出現多行重複說明。
+ const brief=c.s.match(/^.*?[。！？](?:」)?/)?.[0]||c.s;
+ const banner=supported?'<div class="boostline">✓ '+(group==='ai'?'Cloud AI+ 協作・耗時與精力減半':'KOL 協作・耗時減半、聲量增益 +30%')+'</div>':(group==='ai'||group==='kol')&&!S[group]&&S.b>=20?'<div class="task-tip">★ '+(group==='ai'?'Cloud AI+':'網紅發案中心')+' 道具已就緒，組隊可強化本任務！</div>':'';
+ box.innerHTML='<article class="card '+(supported?'supported':'')+'"><div class="scene">'+SCENE[c.d.ic]+'</div><div class="ch"><div><div class="task-category">'+tag+(c.urg?'・急件':'')+'</div><b>'+c.d.t+'</b></div></div><div class="task-context">'+brief+'</div>'+banner+'<div class="opts">'+c.d.o.map((o,i)=>{let x=adj(o,c),base=adj(o,c,false);return '<button class="opt" data-choice="'+i+'" '+(S.b<(x.b||0)?'disabled':'')+'><b>'+o.l+'</b><em>'+(o.later?'稍後回到待辦':cost(x,base))+'</em></button>';}).join('')+'</div></article>';
+}
+function apply(o){S.t=clamp(S.t-(o.t||0),0,120);S.b=clamp(S.b-(o.b||0));S.e=clamp(S.e-(o.e||0));S.r=clamp(S.r+(o.r||0));S.z=clamp(S.z+(o.z||0));S.a=clamp(S.a+(o.a||0));}
+function choose(i){if(!S.run||!S.cards.length)return;const c=S.cards[0],o=adj(c.d.o[i],c);if(S.b<(o.b||0))return;S.cards.shift();if(o.later){if(!c.urg){c.urg=true;S.cards.push(c);}else{S.r=clamp(S.r-5);}toast('已延後處理');}else{apply(o);if(c.d.id==='boss')S.dbl=!!o.dbl;S.done++;toast(o.msg||'完成：'+c.d.t);track('task_complete',{category:c.d.group});}current=null;if(!S.cards.length)spawn();update();}
+function recommendedTeam(){
+ if(S.b<20)return null;
+ const pending=g=>['kol','ai'].includes(g)&&!S[g];
+ const first=S.cards[0]?.d.group;
+ if(pending(first))return {group:first,reason:'current'};
+ const next=S.cards.slice(1).find(c=>pending(c.d.group));
+ if(next)return {group:next.d.group,reason:'next'};
+ const due=['kol','ai'].find(g=>pending(g)&&!S.decided[g]);
+ return due?{group:due,reason:'unlock'}:null;
+}
+function renderPowerHint(){
+ const rec=recommendedTeam();
+ const label=rec?.group==='ai'?'Cloud AI+':'網紅發案中心';
+ const el=$('powerHint');
+ const text=rec?(rec.reason==='current'?'★ 本任務推薦：':rec.reason==='next'?'★ 下一任務推薦：':'★ 可解鎖：')+label:(S.kol&&S.ai?'雙隊增益已啟用':S.b<20?'預算不足，可自行處理':'依需求選擇');
+ if(el.textContent!==text)el.textContent=text;
+}
+function renderTeam(g){
+ const ai=g==='ai',joined=S[g],decided=S.decided[g],score=ai?S.a:S.z,label=ai?'智慧營運':'行銷聲量';
+ const title=ai?'Cloud AI+':'網紅發案中心';
+ const buff=ai?'後續數據任務耗時、精力減半':'後續行銷任務耗時減半、聲量增益 +30%';
+ const cost=S.b>=8?8:0,selfTime=cost?20:25;
+ const button=$(g+'Btn'),self=$(g+'Self'),wrap=$(g+'Option');
+ const recommended=recommendedTeam()?.group===g;
+ const key=[joined,decided,score,S.b<20,cost,S.prompted[g],recommended].join('|');
+ if(wrap.dataset.renderKey===key)return;wrap.dataset.renderKey=key;
+ wrap.classList.toggle('joined',joined);wrap.classList.toggle('recommended',recommended&&!joined);wrap.classList.remove('due');
+ button.disabled=joined||S.b<20||!S.run;
+ self.disabled=decided||!S.run;
+ const name='<span class="team-name"><span class="power-star" aria-hidden="true">'+(joined?'✓':'★')+'</span>'+title+'</span>';
+ if(joined){button.innerHTML=name+'<span class="scoregain">道具生效</span><span class="buffgain">'+(ai?'時間、精力減半':'時間減半・聲量 +30%')+'</span>';self.innerHTML='';return;}
+ button.innerHTML=name+
+ '<span class="scoregain"><small>'+label+'</small> +'+Math.min(40,100-score)+'</span>'+
+ '<span class="buffgain">'+(ai?'時間、精力減半':'時間減半・聲量 +30%')+'</span>'+
+ '<span class="costline">20 萬｜5 秒｜精力 10</span>'+
+ '<span class="join-action">'+(S.b<20?'預算不足':decided?'追加組隊':recommended?'★ 立即組隊':'立即組隊')+'</span>';
+ self.innerHTML=decided?'<b>✓ 已自行處理</b>':'<b>自行處理 +'+Math.min(15,100-score)+'</b><span>'+cost+' 萬・'+selfTime+' 秒・精力 30</span>';
+}
+function decide(g,join){if(!S.run||S.t<=0||!['kol','ai'].includes(g)||S[g])return;let b=join?20:S.b>=8?8:0;if(S.b<b||(!join&&S.decided[g]))return;let v=Math.min(join?40:15,100-(g==='ai'?S.a:S.z));apply({b,t:join?5:b?20:25,e:join?10:30,[g==='ai'?'a':'z']:v});S.decided[g]=true;S.prompted[g]=true;if(join){S[g]=true;prioritizeTeam(g);}S.done++;current=null;toast(join?'★ 道具啟用！'+(g==='ai'?'智慧營運':'行銷聲量')+' +'+v+'，後續任務增益生效':'關鍵任務完成');track('team_decision',{team:g,joined:join?'yes':'no'});update();}
+function update(){if(!S.run)return;if(S.t<=0){finish();return;}for(const [g,t,label] of [['kol',95,'上市宣傳'],['ai',65,'智慧營運']]){if(S.t<=t&&!S.prompted[g]&&!S.decided[g]){S.prompted[g]=true;toast(label+'關鍵任務：請在上方選擇組隊或自行處理。');}}hud();render();}
+function tick(){if(!S.run)return;const due=Math.floor((performance.now()-S.last)/1000);if(due<=0)return;S.last+=due*1000;for(let i=0;i<Math.min(due,120)&&S.t>0;i++){S.t--;S.elapsed++;if(S.elapsed%2===0)S.e=clamp(S.e+1);if(S.cards.length>=3&&S.elapsed%3===0)S.r=clamp(S.r-1);if(S.elapsed%6===0)spawn();}update();}
+function start(){clearInterval(timer);S={id:id(),start:Date.now(),last:performance.now(),t:120,b:100,e:100,r:20,z:10,a:15,done:0,elapsed:0,cards:[],deferred:[],bag:buildBag(),kol:false,ai:false,decided:{kol:false,ai:false},prompted:{kol:false,ai:false},dbl:false,run:true};uid=0;current=null;activeForm=false;for(const g of ['kol','ai'])$(g+'Option').dataset.renderKey='';show('vPlay');spawn();spawn();update();timer=setInterval(tick,200);track('game_start');}
+function grade(){if(S.r<70||!S.decided.kol||!S.decided.ai)return ['C','熱血救火隊長','上市準備尚未完成，下一次找對神隊友再挑戰！'];if(S.r>=90&&S.z>=80&&S.a>=80)return ['S','全能遊戲製作人','成功上市，兼具高聲量與智慧營運能力！'];if(S.z>=55&&S.a>=55)return ['A','明星遊戲 PM','順利上市，具備良好的市場與營運表現！'];return ['B','潛力遊戲 PM','成功上市，還有更多成長機會！'];}
+function finish(){if(!S.run)return;S.run=false;clearInterval(timer);S.grade=grade();S.finishedAt=Date.now();track('game_complete',{grade:S.grade[0],kol:S.kol?'yes':'no',ai:S.ai?'yes':'no'});showEnd();}
+function payload(){return {gameId:S.id,event:CONFIG.EVENT,grade:S.grade[0],readiness:S.r,marketing:S.z,operations:S.a,kol:S.kol,ai:S.ai,done:S.done,elapsed:Math.round((S.finishedAt-S.start)/1000)};}
+function jsonp(action,key){return new Promise((resolve,reject)=>{const cb='pmcb_'+id(),script=document.createElement('script');let timeout;const clean=()=>{clearTimeout(timeout);delete window[cb];script.remove();};window[cb]=data=>{clean();resolve(data);};script.onerror=()=>{clean();reject(new Error('查詢連線失敗'));};timeout=setTimeout(()=>{clean();reject(new Error('查詢逾時'));},8000);const u=new URL(CONFIG.API_URL);u.search=new URLSearchParams({action,key,callback:cb,_:Date.now()});script.src=u.href;document.head.append(script);});}
+async function submitRemote(action,data){let reqId=data.reqId;try{await fetch(CONFIG.API_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action,...data}),signal:AbortSignal.timeout(12000)});}catch(e){/* 仍查詢是否已成功寫入 */}for(let i=0;i<4;i++){try{const r=await jsonp('status',reqId);if(r.ok)return r;if(r.status==='error')throw new Error(r.message||'資料驗證失敗');}catch(e){if(i===3)throw e;}await new Promise(r=>setTimeout(r,900));}throw new Error('尚未收到後端確認，請重試。');}
+function showEnd(){let [g,t,h]=S.grade;show('vEnd');$('vEnd').innerHTML='<div class="brand"><b>cacaFly</b><span>Cloud AI+</span><em>KOL 發案中心</em></div><span class="badge" style="background:'+({S:'#ae6500',A:'#1f815c',B:'#e56d1a',C:'#b4534e'}[g])+'">'+g+' 級結局</span><h2>'+t+'</h2><div>'+h+'</div><div class="scene">'+TEAM_SCENE+'</div><div class="stat"><div><b>'+S.r+'%</b><span>上市準備度</span></div><div><b>'+S.z+'%</b><span>行銷聲量</span></div><div><b>'+S.a+'%</b><span>智慧營運能力</span></div></div><div class="twoteam"><div class="teamtile"><b>網紅發案中心</b>'+(S.kol?'已組隊・行銷增益已啟用':'讓遊戲被看見')+'</div><div class="teamtile cloud"><b>Cloud AI+</b>'+(S.ai?'已組隊・營運增益已啟用':'讓營運更聰明')+'</div></div><div class="msg">成功的遊戲，不需要單打獨鬥。<br>從上市宣傳到智慧營運，找我們組隊！</div><div class="prize"><b>參加獎・出示給攤位人員</b><div class="code n" id="prizeCode">'+(demo?'DEMO':'—')+'</div><div class="small" id="prizeStatus">'+(demo?'測試模式，無正式兌獎資格。':'正在取得兌獎碼…')+'</div><button class="ghost hide" id="retryPrize">重新取得兌獎碼</button></div><form id="leadForm" class="lead"><h3>下一款成功的遊戲，讓我們一起組隊！</h3><div class="small">完成資料填寫，登記額外抽獎。</div>'+(demo?'<div class="warn">目前為測試模式。請使用測試資料，送出不會寫入後端。</div>':'')+'<label>您的身份 *<select name="role" required><option value="">請選擇身份</option>'+ROLES.map(t=>'<option>'+t+'</option>').join('')+'</select></label><label>姓名 *<input name="name" maxlength="80" autocomplete="name" required placeholder="請輸入姓名"></label><label>公司／團隊名稱<input name="company" maxlength="120" autocomplete="organization" placeholder="選填"></label><label>Email *<input name="email" type="email" maxlength="160" autocomplete="email" required placeholder="name@example.com"></label><fieldset><legend>您對哪些服務有興趣？</legend><div class="small">可複選</div>'+TOPICS.map((t,i)=>'<label class="check"><input type="checkbox" name="topic" value="'+i+'">'+t+'</label>').join('')+'</fieldset><label class="check"><input type="checkbox" name="contact">我希望收到相關服務資訊，並願意由專人與我聯繫。</label><details><summary>活動個人資料蒐集告知事項</summary><p>蒐集項目為身份、姓名、公司、Email、服務興趣及活動互動紀錄，供本次活動、抽獎、兌獎管理使用。只有主動同意業務聯繫者，才用於後續服務聯繫。正式活動需補齊主辦單位、利用期間、地區、對象、方式及當事人權利等告知事項。</p><a id="privacyLink" class="hide" target="_blank" rel="noopener">正式個資告知事項</a></details><label class="check"><input type="checkbox" name="consent" required>我已閱讀並同意活動個人資料蒐集告知事項。 *</label><button class="big" type="submit" id="submitLead">送出抽獎登記</button><div id="leadStatus" class="feedback" role="status"></div></form><a class="lnk" href="https://www.instagram.com/kolcenter_tw/" target="_blank" rel="noopener">追蹤 KOL 發案中心 IG</a><button class="ghost" id="again">再玩一次</button>';
+ const form=$('leadForm');if(CONFIG.PRIVACY_URL){$('privacyLink').href=CONFIG.PRIVACY_URL;$('privacyLink').classList.remove('hide');}
+ form.addEventListener('change',e=>{if(e.target.name==='topic'&&e.target.checked){for(const input of form.querySelectorAll('[name=topic]'))if(input!==e.target&&(e.target.value==='5'||input.value==='5'))input.checked=false;}});
+ form.addEventListener('submit',leadSubmit);$('again').onclick=()=>{if(activeForm)return;show('vRole');};$('retryPrize').onclick=registerGame;if(!demo)registerGame();
+}
+async function registerGame(){const game=S,st=$('prizeStatus'),retry=$('retryPrize');retry.classList.add('hide');st.textContent='正在取得兌獎碼…';try{let r=await submitRemote('game',{...payload(),reqId:S.id});if(S!==game||!$('prizeCode'))return;$('prizeCode').textContent=r.code;st.textContent='有效至 '+new Date(r.expires).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})+' ・ 請由攤位人員核對';}catch(e){if(S!==game||!$('prizeCode'))return;st.textContent='尚未取得後端確認，請重試或洽攤位人員。';retry.classList.remove('hide');}}
+async function leadSubmit(e){e.preventDefault();if(activeForm)return;const f=e.currentTarget;if(!f.reportValidity())return;const d=new FormData(f),st=$('leadStatus');if(!String(d.get('name')).trim()||!/^\S+@\S+\.\S+$/.test(String(d.get('email')))){st.textContent='請確認姓名與 Email 格式。';return;}if(demo){st.textContent='測試驗證成功！目前未連接資料庫，未實際登記抽獎。';return;}if(!CONFIG.PRIVACY_URL){st.textContent='尚未設定正式個資告知事項，暫不接受真實名單。';return;}activeForm=true;$('submitLead').disabled=true;$('again').disabled=true;st.textContent='正在送出，等待後端確認…';try{S.leadReq=S.leadReq||id();await submitRemote('lead',{...payload(),reqId:S.leadReq,role:d.get('role'),name:String(d.get('name')).trim(),company:String(d.get('company')).trim(),email:String(d.get('email')).trim(),topics:d.getAll('topic').map(i=>TOPICS[+i]),contact:d.has('contact'),consent:d.has('consent')});st.textContent='抽獎登記成功，謝謝參與！';$('submitLead').textContent='已完成登記';Array.from(f.elements).forEach(el=>el.disabled=true);track('lead_success');}catch(err){st.textContent='未收到成功確認，請重新送出。';$('submitLead').disabled=false;}finally{activeForm=false;$('again').disabled=false;}}
+$('heroScene').innerHTML=TEAM_SCENE;$('roleScene').innerHTML=SCENE.boss;
+$('go').onclick=()=>show('vRole');$('roleGo').onclick=start;
+$('cards').onclick=e=>{const b=e.target.closest('[data-choice]');if(b&&!b.disabled)choose(+b.dataset.choice);};
+$('kolBtn').onclick=()=>decide('kol',true);$('aiBtn').onclick=()=>decide('ai',true);$('kolSelf').onclick=()=>decide('kol',false);$('aiSelf').onclick=()=>decide('ai',false);$('shipBtn').onclick=()=>{if(canShip())finish();};
+</script></body></html>
